@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Premium Chat Interface</title>
+    <style>
+        /* CSS: Styling and Layout */
+        :root {
+            --bg-main: #212121;
+            --bg-sidebar: #171717;
+            --bg-input: #2f2f2f;
+            --text-main: #ececec;
+            --text-muted: #b4b4b4;
+            --accent: #10a37f; /* Standard ChatGPT Green */
+            --msg-user: #2f2f2f;
+            --msg-bot: transparent;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            display: flex;
+            height: 100vh;
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            overflow: hidden;
+        }
+
+        /* Sidebar Styles */
+        .sidebar {
+            width: 260px;
+            background-color: var(--bg-sidebar);
+            display: flex;
+            flex-direction: column;
+            padding: 10px;
+            transition: transform 0.3s ease;
+        }
+
+        .new-chat-btn {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background-color: transparent;
+            color: var(--text-main);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.2s;
+        }
+
+        .new-chat-btn:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .history {
+            margin-top: 20px;
+            flex-grow: 1;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            color: var(--text-main);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .history-item:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        /* Main Chat Area */
+        .main-content {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .chat-container {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding-bottom: 120px; /* Space for input */
+            scroll-behavior: smooth;
+        }
+
+        .message-wrapper {
+            padding: 24px 20px;
+            display: flex;
+            justify-content: center;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .message-wrapper.bot {
+            background-color: rgba(255,255,255,0.02);
+        }
+
+        .message {
+            max-width: 800px;
+            width: 100%;
+            display: flex;
+            gap: 20px;
+            line-height: 1.6;
+            font-size: 16px;
+        }
+
+        .avatar {
+            width: 30px;
+            height: 30px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        .user-avatar { background-color: #5436DA; }
+        .bot-avatar { background-color: var(--accent); }
+
+        /* Input Area Styles */
+        .input-container {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: linear-gradient(180deg, rgba(33,33,33,0) 0%, var(--bg-main) 40%);
+            padding: 30px 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .input-box {
+            max-width: 800px;
+            width: 100%;
+            background-color: var(--bg-input);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            padding: 10px 15px;
+            box-shadow: 0 0 15px rgba(0,0,0,0.1);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .input-box input {
+            flex-grow: 1;
+            background: transparent;
+            border: none;
+            color: white;
+            font-size: 16px;
+            padding: 10px;
+            outline: none;
+        }
+
+        .input-box input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .send-btn {
+            background-color: var(--text-main);
+            color: var(--bg-main);
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.2s;
+        }
+
+        .send-btn:hover {
+            opacity: 0.8;
+        }
+
+        .send-btn svg {
+            width: 16px;
+            height: 16px;
+            fill: currentColor;
+        }
+
+        /* Scrollbar customization */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.3); }
+
+        @media (max-width: 768px) {
+            .sidebar { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <button class="new-chat-btn">
+            <svg stroke="currentColor" fill="none" stroke-width="2" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" height="16" width="16" xmlns="http://www.w3.org/2000/svg"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            New chat
+        </button>
+        <div class="history">
+            <div class="history-item">Build a Chatbot UI</div>
+            <div class="history-item">Explain Quantum Computing</div>
+            <div class="history-item">Write a Python Script</div>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="chat-container" id="chatContainer">
+            <div class="message-wrapper bot">
+                <div class="message">
+                    <div class="avatar bot-avatar">AI</div>
+                    <div class="text">Hello! I am your AI assistant. How can I help you today?</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="input-container">
+            <div class="input-box">
+                <input type="text" id="userInput" placeholder="Send a message..." autocomplete="off">
+                <button class="send-btn" onclick="sendMessage()">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none">
+                        <path d="M.5 1.163A1 1 0 0 1 1.97.28l12.868 6.837a1 1 0 0 1 0 1.766L1.969 15.72A1 1 0 0 1 .5 14.836V10.33a1 1 0 0 1 .816-.983L8.5 8 1.316 6.653A1 1 0 0 1 .5 5.67V1.163Z" fill="currentColor"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const inputField = document.getElementById('userInput');
+        const chatContainer = document.getElementById('chatContainer');
+
+        // Allow pressing 'Enter' to send
+        inputField.addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+        function sendMessage() {
+            const messageText = inputField.value.trim();
+            if (messageText === '') return;
+
+            // 1. Add User Message
+            addMessageToChat('user', messageText);
+            inputField.value = '';
+
+            // 2. Simulate Bot Thinking & Replying
+            setTimeout(() => {
+                const botReply = generateFakeResponse(messageText);
+                addMessageToChat('bot', botReply);
+            }, 800); // 800ms delay for realism
+        }
+
+        function addMessageToChat(sender, text) {
+            const isBot = sender === 'bot';
+            
+            // Create HTML structure for message
+            const messageWrapper = document.createElement('div');
+            messageWrapper.className = `message-wrapper ${isBot ? 'bot' : 'user'}`;
+            
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message';
+            
+            const avatarDiv = document.createElement('div');
+            avatarDiv.className = `avatar ${isBot ? 'bot-avatar' : 'user-avatar'}`;
+            avatarDiv.innerText = isBot ? 'AI' : 'U';
+            
+            const textDiv = document.createElement('div');
+            textDiv.className = 'text';
+            textDiv.innerText = text;
+
+            // Assemble and append
+            messageDiv.appendChild(avatarDiv);
+            messageDiv.appendChild(textDiv);
+            messageWrapper.appendChild(messageDiv);
+            chatContainer.appendChild(messageWrapper);
+
+            // Auto-scroll to bottom
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        // Simple function to make the bot look like it's responding
+        function generateFakeResponse(userText) {
+            const responses = [
+                "That's a great question. Let me think about it.",
+                "I completely understand. Here is what I suggest.",
+                "As an AI, I don't have personal feelings, but I can certainly help you with that!",
+                "Could you provide a little more context so I can give you the perfect answer?",
+                "Done! Let me know if you need any adjustments to this."
+            ];
+            // Pick a random response from the list above
+            return responses[Math.floor(Math.random() * responses.length)];
+        }
+    </script>
+</body>
+</html>
